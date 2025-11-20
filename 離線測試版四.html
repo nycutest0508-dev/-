@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>歐洲聖誕之旅</title>
+    
+    <style>
+        /* --- 核心：CSS 篩選魔術 (這是讓它在預覽模式也能動的關鍵) --- */
+        
+        /* 預設顯示所有 */
+        .day-block { display: block; animation: fadeIn 0.5s ease; }
+        
+        /* 當 "巴黎" 被選中時，隱藏不是巴黎的行程 */
+        #rad-paris:checked ~ .container .main-content .day-block:not(.f-paris) { display: none; }
+        
+        /* 當 "荷蘭" 被選中時，隱藏不是荷蘭的行程 */
+        #rad-amsterdam:checked ~ .container .main-content .day-block:not(.f-amsterdam) { display: none; }
+        
+        /* 當 "比利時" 被選中時，隱藏不是比利時的行程 */
+        #rad-brussels:checked ~ .container .main-content .day-block:not(.f-brussels) { display: none; }
+        
+        /* 當 "倫敦" 被選中時，隱藏不是倫敦的行程 */
+        #rad-london:checked ~ .container .main-content .day-block:not(.f-london) { display: none; }
+
+        /* 按鈕激活樣式 (Highlights) */
+        #rad-all:checked ~ .container .filters .lbl-all,
+        #rad-paris:checked ~ .container .filters .lbl-paris,
+        #rad-amsterdam:checked ~ .container .filters .lbl-amsterdam,
+        #rad-brussels:checked ~ .container .filters .lbl-brussels,
+        #rad-london:checked ~ .container .filters .lbl-london {
+            background-color: #2563eb;
+            color: white;
+            border-color: #2563eb;
+            box-shadow: 0 2px 4px rgba(37, 99, 235, 0.3);
+        }
+
+        /* --- 基礎樣式 --- */
+        :root { --safe-top: env(safe-area-inset-top); --safe-bottom: env(safe-area-inset-bottom); }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #f9fafb; color: #1f2937; padding-bottom: 80px; }
+        
+        /* 隱藏 Radio Inputs */
+        input[type="radio"] { display: none; }
+
+        .container { max-width: 480px; margin: 0 auto; min-height: 100vh; background: #f9fafb; }
+        
+        /* Header */
+        .header { position: sticky; top: 0; z-index: 50; background: rgba(255,255,255,0.96); border-bottom: 1px solid #e5e7eb; padding-top: var(--safe-top); }
+        .title-area { padding: 12px 16px; }
+        .app-title { font-size: 1.25rem; font-weight: 800; margin: 0; display: flex; align-items: center; gap: 8px; color: #111827; }
+        .app-subtitle { font-size: 0.75rem; color: #6b7280; margin-top: 2px; }
+        
+        /* 篩選按鈕列 (取代下拉選單) */
+        .filters { display: flex; gap: 8px; overflow-x: auto; padding: 0 16px 12px 16px; scrollbar-width: none; }
+        .filters::-webkit-scrollbar { display: none; }
+        .filter-btn { 
+            white-space: nowrap; padding: 6px 16px; border-radius: 20px; font-size: 0.85rem; font-weight: 600; 
+            background: #eff6ff; color: #1e40af; border: 1px solid #dbeafe; transition: all 0.2s; cursor: pointer;
+        }
+
+        /* Content */
+        .main-content { padding: 20px 16px; }
+        .day-block { margin-bottom: 32px; }
+        .day-header { position: sticky; top: 120px; z-index: 40; background: rgba(249,250,251,0.95); padding: 8px 0; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid rgba(0,0,0,0.05); margin-bottom: 16px; }
+        .date-title { font-size: 1.1rem; font-weight: 800; }
+        .city-badge { font-size: 0.75rem; padding: 3px 8px; border-radius: 6px; font-weight: 700; }
+        
+        /* Colors */
+        .bg-Paris { background: #dbeafe; color: #1e40af; }
+        .bg-Amsterdam, .bg-Rotterdam { background: #ffedd5; color: #9a3412; }
+        .bg-Brussels, .bg-Bruges { background: #ccfbf1; color: #0f766e; }
+        .bg-London { background: #fee2e2; color: #991b1b; }
+
+        /* Cards */
+        .card { background: white; border-radius: 12px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border: 1px solid #f3f4f6; display: flex; gap: 12px; }
+        .time { font-size: 0.75rem; font-weight: 700; color: #6b7280; min-width: 45px; }
+        .info { flex: 1; }
+        .name { font-size: 0.95rem; font-weight: 700; margin-bottom: 4px; color: #111827; }
+        .note { font-size: 0.85rem; color: #4b5563; line-height: 1.4; }
+        .tag { display: inline-block; font-size: 0.65rem; padding: 2px 6px; border-radius: 4px; color: white; margin-bottom: 4px; font-weight: 600; }
+        
+        .tag-hotel { background: #4f46e5; }
+        .tag-food { background: #f97316; }
+        .tag-sight { background: #3b82f6; }
+        .tag-transit { background: #9ca3af; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<!-- 這些是隱藏的控制開關，放在最上面 -->
+<input type="radio" name="filter" id="rad-all" checked>
+<input type="radio" name="filter" id="rad-paris">
+<input type="radio" name="filter" id="rad-amsterdam">
+<input type="radio" name="filter" id="rad-brussels">
+<input type="radio" name="filter" id="rad-london">
+
+<div class="container">
+    <div class="header">
+        <div class="title-area">
+            <h1 class="app-title">✈️ 歐洲聖誕之旅</h1>
+            <p class="app-subtitle">2025/12/05 - 12/19 (CSS離線版)</p>
+        </div>
+        
+        <!-- 這些 Label 連接到上面的隱藏開關 -->
+        <div class="filters">
+            <label for="rad-all" class="filter-btn lbl-all">全部</label>
+            <label for="rad-paris" class="filter-btn lbl-paris">🇫🇷 巴黎</label>
+            <label for="rad-amsterdam" class="filter-btn lbl-amsterdam">🇳🇱 荷蘭</label>
+            <label for="rad-brussels" class="filter-btn lbl-brussels">🇧🇪 比利時</label>
+            <label for="rad-london" class="filter-btn lbl-london">🇬🇧 倫敦</label>
+        </div>
+    </div>
+
+    <div class="main-content">
+        
+        <!-- Day 1 Paris -->
+        <div class="day-block f-paris">
+            <div class="day-header"><span class="city-badge bg-Paris">巴黎</span> <span class="date-title">12/05 (五)</span></div>
+            <div class="card"><div class="time">CI</div><div class="info"><span class="tag tag-hotel">住宿</span><div class="name">Mgallery Too hotel</div><div class="note">**** 飯店入住</div></div></div>
+            <div class="card"><div class="time">20:00</div><div class="info"><span class="tag tag-food">晚餐</span><div class="name">Ze Kitchen</div><div class="note">現代法式料理 (米其林推薦)</div></div></div>
+        </div>
+
+        <!-- Day 2 Paris -->
+        <div class="day-block f-paris">
+            <div class="day-header"><span class="city-badge bg-Paris">巴黎</span> <span class="date-title">12/06 (六)</span></div>
+            <div class="card"><div class="time">AM</div><div class="info"><span class="tag tag-sight">景點</span><div class="name">國家圖書館黎塞留館</div><div class="note">橢圓廳參觀</div></div></div>
+            <div class="card"><div class="time">13:00</div><div class="info"><span class="tag tag-food">午餐</span><div class="name">Le Grand Colbert</div><div class="note">傳統法式料理</div></div></div>
+            <div class="card"><div class="time">15:30</div><div class="info"><span class="tag tag-sight">景點</span><div class="name">LV Dream / 展覽</div></div></div>
+            <div class="card"><div class="time">18:00</div><div class="info"><span class="tag tag-sight">景點</span><div class="name">Bourse de Commerce</div><div class="note">皮諾私人美術館</div></div></div>
+            <div class="card"><div class="time">19:30</div><div class="info"><span class="tag tag-food">晚餐</span><div class="name">Au pied de cochon</div><div class="note">傳統法式豬腳名店</div></div></div>
+        </div>
+
+        <!-- Day 3 Paris -->
+        <div class="day-block f-paris">
+            <div class="day-header"><span class="city-badge bg-Paris">巴黎</span> <span class="date-title">12/07 (日)</span></div>
+            <div class="card"><div class="time">08:00</div><div class="info"><span class="tag tag-food">早餐</span><div class="name">飯店早餐</div></div></div>
+            <div class="card"><div class="time">10:00</div><div class="info"><span class="tag tag-sight">景點</span><div class="name">Musée d'Orsay</div><div class="note">奧賽美術館</div></div></div>
+            <div class="card"><div class="time">PM</div><div class="info"><span class="tag tag-transit">交通</span><div class="name">移動至新住宿</div><div class="note">Adagio Buttes-chaumont</div></div></div>
+            <div class="card"><div class="time">16:00</div><div class="info"><span class="tag tag-sight">景點</span><div class="name">le19M - Chanel</div><div class="note">香奈兒工藝中心</div></div></div>
+            <div class="card"><div class="time">19:30</div><div class="info"><span class="tag tag-food">晚餐</span><div class="name">Soces</div><div class="note">法式海鮮料理</div></div></div>
+        </div>
+
+        <!-- Day 4 Amsterdam -->
+        <div class="day-block f-amsterdam">
+            <div class="day-header"><span class="city-badge bg-Amsterdam">阿姆斯特丹</span> <span class="date-title">12/08 (一)</span></div>
+            <div class="card"><div class="time">AM</div><div class="info"><span class="tag tag-transit">交通</span><div class="name">前往阿姆斯特丹</div><div class="note">搭乘火車 / 入住 NH Collection</div></div></div>
+            <div class="card"><div class="time">13:00</div><div class="info"><span class="tag tag-food">午餐</span><div class="name">The Pantry</div><div class="note">傳統荷蘭菜</div></div></div>
+            <div class="card"><div class="time">PM</div><div class="info"><span class="tag tag-sight">景點</span><div class="name">Van Gogh Museum</div><div class="note">梵谷博物館</div></div></div>
+            <div class="card"><div class="time">PM</div><div class="info"><span class="tag tag-sight">景點</span><div class="name">Rijksmuseum</div><div class="note">荷蘭國家博物館</div></div></div>
+            <div class="card"><div class="time">Eve</div><div class="info"><span class="tag tag-food">晚餐</span><div class="name">Museumplein</div><div class="note">聖誕市集 / 溜冰場</div></div></div>
+            <div class="card"><div class="time">20:00</div><div class="info"><span class="tag tag-sight">體驗</span><div class="name">運河遊船</div><div class="note">阿姆斯特丹燈光節</div></div></div>
+        </div>
+
+        <!-- Day 5 Amsterdam (Giethoorn) -->
+        <div class="day-block f-amsterdam">
+            <div class="day-header"><span class="city-badge bg-Amsterdam">荷蘭</span> <span class="date-title">12/09 (二)</span></div>
+            <div class="card"><div class="time">All Day</div><div class="info"><span class="tag tag-sight">景點</span><div class="name">Klook 一日遊</div><div class="note">風車村 + 羊角村</div></div></div>
+        </div>
+
+        <!-- Day 6 Rotterdam -->
+        <div class="day-block f-amsterdam">
+            <div class="day-header"><span class="city-badge bg-Rotterdam">鹿特丹</span> <span class="date-title">12/10 (三)</span></div>
+            <div class="card"><div class="time">AM</div><div class="info"><span class="tag tag-transit">交通</span><div class="name">鹿特丹一日遊</div><div class="note">火車往返</div></div></div>
+            <div class="card"><div class="time">AM</div><div class="info"><span class="tag tag-sight">景點</span><div class="name">方塊屋 & 拱廊市場</div></div></div>
+            <div class="card"><div class="time">PM</div><div class="info"><span class="tag tag-sight">景點</span><div class="name">Euromast</div><div class="note">觀景台登頂</div></div></div>
+            <div class="card"><div class="time">PM</div><div class="info"><span class="tag tag-sight">景點</span><div class="name">小孩堤防</div><div class="note">(待定行程)</div></div></div>
+        </div>
+
+        <!-- Day 7 Amsterdam -->
+        <div class="day-block f-amsterdam">
+            <div class="day-header"><span class="city-badge bg-Amsterdam">阿姆斯特丹</span> <span class="date-title">12/11 (四)</span></div>
+            <div class="card"><div class="time">AM</div><div class="info"><span class="tag tag-sight">景點</span><div class="name">安妮之家</div></div></div>
+            <div class="card"><div class="time">Lunch</div><div class="info"><span class="tag tag-food">午餐</span><div class="name">花市逛街</div></div></div>
+            <div class="card"><div class="time">PM</div><div class="info"><span class="tag tag-sight">體驗</span><div class="name">海尼根博物館</div></div></div>
+            <div class="card"><div class="time">Eve</div><div class="info"><span class="tag tag-sight">景點</span><div class="name">紅燈區參觀</div></div></div>
+        </div>
+
+        <!-- Day 8 Brussels -->
+        <div class="day-block f-brussels">
+            <div class="day-header"><span class="city-badge bg-Brussels">布魯塞爾</span> <span class="date-title">12/12 (五)</span></div>
+            <div class="card"><div class="time">AM</div><div class="info"><span class="tag tag-transit">交通</span><div class="name">前往布魯塞爾</div><div class="note">入住 Pullman</div></div></div>
+            <div class="card"><div class="time">11:30</div><div class="info"><span class="tag tag-sight">景點</span><div class="name">歐洲議會</div></div></div>
+            <div class="card"><div class="time">Lunch</div><div class="info"><span class="tag tag-food">午餐</span><div class="name">Fernand Obb</div><div class="note">炸蝦捲 / 鬆餅</div></div></div>
+            <div class="card"><div class="time">PM</div><div class="info"><span class="tag tag-sight">景點</span><div class="name">布魯塞爾大廣場</div></div></div>
+            <div class="card"><div class="time">PM</div><div class="info"><span class="tag tag-sight">景點</span><div class="name">聖休伯特拱廊街</div></div></div>
+            <div class="card"><div class="time">Eve</div><div class="info"><span class="tag tag-sight">景點</span><div class="name">聖誕市集</div><div class="note">聖凱薩琳教堂</div></div></div>
+        </div>
+
+        <!-- Day 9 Brussels -->
+        <div class="day-block f-brussels">
+            <div class="day-header"><span class="city-badge bg-Brussels">布魯塞爾</span> <span class="date-title">12/13 (六)</span></div>
+            <div class="card"><div class="time">AM</div><div class="info"><span class="tag tag-sight">景點</span><div class="name">藝術之丘 / 尿尿小童</div></div></div>
+            <div class="card"><div class="time">Lunch</div><div class="info"><span class="tag tag-food">午餐</span><div class="name">The Lobster House</div><div class="note">比利時海鮮</div></div></div>
+            <div class="card"><div class="time">PM</div><div class="info"><span class="tag tag-sight">景點</span><div class="name">聖彌額爾大教堂</div></div></div>
+            <div class="card"><div class="time">Dinner</div><div class="info"><span class="tag tag-food">晚餐</span><div class="name">聖誕市集晚餐</div></div></div>
+        </div>
+
+        <!-- Day 10 Bruges -->
+        <div class="day-block f-brussels">
+            <div class="day-header"><span class="city-badge bg-Bruges">布魯日</span> <span class="date-title">12/14 (日)</span></div>
+            <div class="card"><div class="time">All Day</div><div class="info"><span class="tag tag-sight">景點</span><div class="name">布魯日一日遊</div></div></div>
+        </div>
+
+        <!-- Day 11 London -->
+        <div class="day-block f-london">
+            <div class="day-header"><span class="city-badge bg-London">倫敦</span> <span class="date-title">12/15 (一)</span></div>
+            <div class="card"><div class="time">AM</div><div class="info"><span class="tag tag-transit">交通</span><div class="name">前往倫敦</div><div class="note">入住 Radisson Blu</div></div></div>
+            <div class="card"><div class="time">11:00</div><div class="info"><span class="tag tag-sight">景點</span><div class="name">白金漢宮</div><div class="note">衛兵交接</div></div></div>
+            <div class="card"><div class="time">12:30</div><div class="info"><span class="tag tag-food">午餐</span><div class="name">Smith & Wollensky</div><div class="note">牛排</div></div></div>
+            <div class="card"><div class="time">14:00</div><div class="info"><span class="tag tag-sight">景點</span><div class="name">大笨鐘 + 倫敦眼</div></div></div>
+            <div class="card"><div class="time">19:30</div><div class="info"><span class="tag tag-sight">表演</span><div class="name">悲慘世界</div><div class="note">音樂劇</div></div></div>
+        </div>
+
+        <!-- Day 12 London -->
+        <div class="day-block f-london">
+            <div class="day-header"><span class="city-badge bg-London">倫敦</span> <span class="date-title">12/16 (二)</span></div>
+            <div class="card"><div class="time">AM</div><div class="info"><span class="tag tag-sight">景點</span><div class="name">西敏寺</div></div></div>
+            <div class="card"><div class="time">12:30</div><div class="info"><span class="tag tag-food">午餐</span><div class="name">Darwin Brasserie</div><div class="note">Sky Garden 空中花園</div></div></div>
+            <div class="card"><div class="time">PM</div><div class="info"><span class="tag tag-sight">景點</span><div class="name">聖保羅大教堂</div></div></div>
+            <div class="card"><div class="time">PM</div><div class="info"><span class="tag tag-sight">景點</span><div class="name">倫敦塔橋</div></div></div>
+        </div>
+
+        <!-- Day 13 Paris -->
+        <div class="day-block f-paris">
+            <div class="day-header"><span class="city-badge bg-Paris">巴黎</span> <span class="date-title">12/17 (三)</span></div>
+            <div class="card"><div class="time">AM</div><div class="info"><span class="tag tag-transit">交通</span><div class="name">返回巴黎</div><div class="note">入住 Adagio Paris Opéra</div></div></div>
+            <div class="card"><div class="time">10:00</div><div class="info"><span class="tag tag-sight">景點</span><div class="name">香水博物館</div></div></div>
+            <div class="card"><div class="time">14:30</div><div class="info"><span class="tag tag-sight">景點</span><div class="name">Dior 藝廊</div></div></div>
+            <div class="card"><div class="time">PM</div><div class="info"><span class="tag tag-sight">購物</span><div class="name">Shopping</div><div class="note">血拼時間</div></div></div>
+            <div class="card"><div class="time">19:30</div><div class="info"><span class="tag tag-sight">表演</span><div class="name">瘋馬秀</div><div class="note">22:00 場次 (可能)</div></div></div>
+        </div>
+
+        <!-- Day 14 Paris -->
+        <div class="day-block f-paris">
+            <div class="day-header"><span class="city-badge bg-Paris">巴黎</span> <span class="date-title">12/18 (四)</span></div>
+            <div class="card"><div class="time">AM</div><div class="info"><span class="tag tag-sight">景點</span><div class="name">巴黎聖母院</div></div></div>
+            <div class="card"><div class="time">12:00</div><div class="info"><span class="tag tag-food">午餐</span><div class="name">TOWA</div><div class="note">現代法式</div></div></div>
+            <div class="card"><div class="time">Eve</div><div class="info"><span class="tag tag-food">晚餐</span><div class="name">法式牛排</div><div class="note">Relais de l'Entrecôte</div></div></div>
+        </div>
+
+        <!-- Day 15 Paris -->
+        <div class="day-block f-paris">
+            <div class="day-header"><span class="city-badge bg-Paris">巴黎</span> <span class="date-title">12/19 (五)</span></div>
+            <div class="card"><div class="time">Day</div><div class="info"><span class="tag tag-transit">交通</span><div class="name">前往 CDG 機場</div><div class="note">搭飛機回台</div></div></div>
+        </div>
+
+    </div>
+</div>
+
+</body>
+</html>
